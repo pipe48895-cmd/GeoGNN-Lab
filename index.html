@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoGNN Lab | Redes Neuronales de Grafos en GeoIA</title>
+  <meta name="description" content="Página didáctica e interactiva sobre redes neuronales de grafos aplicadas a GeoIA: grafos, message passing, embeddings, datos espaciales, movilidad, catastro, riesgo y ambiente." />
+  <style>
+    :root{
+      --bg:#07111f;
+      --bg2:#0e2036;
+      --ink:#eef7ff;
+      --muted:#b8cadb;
+      --soft:#d9e8f5;
+      --card:#102640;
+      --card2:#142e4d;
+      --line:rgba(255,255,255,.14);
+      --accent:#54dbc9;
+      --accent2:#82aaff;
+      --accent3:#ffd166;
+      --pink:#ff7aa2;
+      --green:#9be564;
+      --orange:#ffb86b;
+      --shadow:0 24px 70px rgba(0,0,0,.36);
+      --radius:26px;
+      --max:1180px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      color:var(--ink);
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height:1.68;
+      background:
+        radial-gradient(circle at 8% 4%, rgba(84,219,201,.25), transparent 28rem),
+        radial-gradient(circle at 88% 7%, rgba(130,170,255,.22), transparent 30rem),
+        radial-gradient(circle at 30% 80%, rgba(255,209,102,.10), transparent 28rem),
+        linear-gradient(135deg,var(--bg),var(--bg2));
+      overflow-x:hidden;
+    }
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{width:min(var(--max), calc(100% - 34px)); margin:auto}
+    header{
+      position:sticky; top:0; z-index:50;
+      backdrop-filter:blur(16px);
+      background:rgba(7,17,31,.76);
+      border-bottom:1px solid var(--line);
+    }
+    nav{display:flex; align-items:center; justify-content:space-between; gap:18px; padding:13px 0}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:.2px}
+    .logo{width:40px; height:40px; display:grid; place-items:center; border-radius:15px; color:#06111f; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 12px 32px rgba(84,219,201,.25)}
+    .links{display:flex; gap:14px; flex-wrap:wrap; justify-content:flex-end}
+    .links a{font-size:.9rem; color:var(--muted)}
+    .progress{height:3px; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3)); position:absolute; left:0; bottom:-1px}
+    .hero{padding:78px 0 44px}
+    .hero-grid{display:grid; grid-template-columns:1.02fr .98fr; gap:30px; align-items:center}
+    .pill{display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); color:var(--muted); background:rgba(255,255,255,.06); padding:8px 12px; border-radius:999px; font-size:.92rem}
+    h1{font-size:clamp(2.35rem, 6vw, 5.35rem); line-height:.96; letter-spacing:-.06em; margin:18px 0 18px}
+    h2{font-size:clamp(1.75rem, 3.3vw, 2.75rem); line-height:1.08; letter-spacing:-.04em; margin:0 0 15px}
+    h3{font-size:1.25rem; margin:0 0 8px; line-height:1.22}
+    h4{font-size:1.04rem; margin:0 0 8px; color:var(--ink)}
+    p{margin:0 0 14px; color:var(--muted)}
+    .lead{font-size:clamp(1.05rem,1.8vw,1.28rem); max-width:790px}
+    .hero-actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:25px}
+    .btn{border:0; border-radius:17px; padding:12px 16px; cursor:pointer; font-weight:900; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#06111f; box-shadow:0 14px 34px rgba(84,219,201,.2)}
+    .btn.secondary{background:rgba(255,255,255,.07); border:1px solid var(--line); color:var(--ink); box-shadow:none}
+    section{padding:48px 0}
+    .section-head{display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px}
+    .section-head p{max-width:700px}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+    .panel.pad{padding:24px}
+    .grid-2{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:18px}
+    .grid-3{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px}
+    .grid-4{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px}
+    .card{background:rgba(16,38,64,.78); border:1px solid var(--line); border-radius:23px; padding:20px; position:relative; overflow:hidden}
+    .card:before{content:""; position:absolute; inset:auto -30px -40px auto; width:120px; height:120px; background:radial-gradient(circle, rgba(84,219,201,.12), transparent 68%)}
+    .card strong{color:var(--ink)}
+    .tag{display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:rgba(84,219,201,.12); color:var(--accent); font-size:.82rem; font-weight:900; margin-bottom:10px}
+    .mini{font-size:.93rem}
+    .muted{color:var(--muted)}
+    .icon{font-size:2rem; display:block; margin-bottom:8px}
+
+    .visual{min-height:468px; padding:22px; background:linear-gradient(145deg,rgba(84,219,201,.13),rgba(130,170,255,.08)),rgba(255,255,255,.04)}
+    .map-card{height:100%; border:1px solid var(--line); border-radius:24px; padding:16px; background:rgba(7,17,31,.78); position:relative; overflow:hidden}
+    .map-card:before{content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px, transparent 1px); background-size:32px 32px; mask-image:radial-gradient(circle at 50% 45%, black, transparent 74%); opacity:.8}
+    svg{position:relative; z-index:2; width:100%; height:335px}
+    .edge{stroke:rgba(184,202,219,.55); stroke-width:3; stroke-linecap:round}
+    .edge.active{stroke:var(--accent3); stroke-width:5; stroke-dasharray:9 8; animation:dash 1.3s linear infinite}
+    .edge.risk{stroke:var(--pink); stroke-width:4}
+    @keyframes dash{to{stroke-dashoffset:-34}}
+    .node{cursor:pointer; transition:.2s}
+    .node:hover{filter:drop-shadow(0 0 14px rgba(84,219,201,.75))}
+    .node-label{font-size:12px; fill:#eef7ff; font-weight:850; pointer-events:none}
+    .info-box{position:relative; z-index:3; margin-top:10px; padding:14px; border-radius:18px; background:rgba(255,255,255,.075); border:1px solid var(--line)}
+    .legend{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; position:relative; z-index:3}
+    .legend span{font-size:.84rem; color:var(--muted); padding:5px 9px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.055)}
+    .dot{display:inline-block; width:9px; height:9px; border-radius:999px; margin-right:6px; background:var(--accent)}
+    .dot.b{background:var(--accent2)} .dot.c{background:var(--accent3)} .dot.d{background:var(--pink)}
+
+    .tabs{display:flex; gap:9px; flex-wrap:wrap; margin:14px 0 16px}
+    .tab{border:1px solid var(--line); border-radius:15px; padding:10px 12px; color:var(--ink); background:rgba(255,255,255,.06); cursor:pointer; font-weight:900}
+    .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#06111f}
+    .example-box{padding:20px; border-radius:23px; background:rgba(255,255,255,.06); border:1px solid var(--line)}
+    .scenario-title{display:flex; align-items:center; gap:10px; color:var(--ink); margin-bottom:8px}
+    .steps{counter-reset:step; display:grid; gap:13px}
+    .step{position:relative; padding:18px 18px 18px 64px; border-radius:20px; border:1px solid var(--line); background:rgba(255,255,255,.055)}
+    .step:before{counter-increment:step; content:counter(step); position:absolute; left:18px; top:18px; width:32px; height:32px; display:grid; place-items:center; border-radius:12px; color:#06111f; background:var(--accent); font-weight:950}
+    .formula{font-family:"SFMono-Regular",Consolas,monospace; padding:16px; border-radius:18px; background:rgba(0,0,0,.26); color:#eaf7ff; border:1px solid var(--line); overflow-x:auto; font-size:.94rem; white-space:pre-wrap}
+    .chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+    .chip{font-size:.84rem; padding:6px 9px; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid var(--line); color:var(--muted)}
+    .table-wrap{overflow:auto; border-radius:21px; border:1px solid var(--line)}
+    table{width:100%; border-collapse:collapse; min-width:820px; background:rgba(16,38,64,.72)}
+    th,td{padding:14px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+    th{color:var(--ink); background:rgba(255,255,255,.075)}
+    td{color:var(--muted)}
+    .callout{padding:18px; border-radius:22px; border:1px solid rgba(84,219,201,.35); background:rgba(84,219,201,.08)}
+    .callout.warn{border-color:rgba(255,209,102,.45); background:rgba(255,209,102,.08)}
+    .callout p{margin-bottom:0}
+    .slider-lab{display:grid; gap:14px}
+    .control{display:grid; grid-template-columns:180px 1fr 60px; gap:12px; align-items:center}
+    input[type=range]{width:100%; accent-color:var(--accent)}
+    .score{font-weight:950; color:var(--accent3)}
+    .bar{height:12px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; border:1px solid var(--line)}
+    .bar span{display:block; height:100%; width:50%; background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3)); border-radius:999px}
+    .quiz{display:grid; gap:12px}
+    .option{padding:13px 14px; border-radius:16px; border:1px solid var(--line); background:rgba(255,255,255,.055); cursor:pointer; color:var(--muted)}
+    .option.correct{border-color:rgba(155,229,100,.8); color:#dbffd0; background:rgba(155,229,100,.12)}
+    .option.wrong{border-color:rgba(255,122,162,.8); color:#ffd9e4; background:rgba(255,122,162,.12)}
+    .accordion{display:grid; gap:10px}
+    .acc-item{border:1px solid var(--line); border-radius:18px; overflow:hidden; background:rgba(255,255,255,.055)}
+    .acc-btn{width:100%; text-align:left; padding:15px 16px; cursor:pointer; color:var(--ink); background:transparent; border:0; font-weight:900; font-size:1rem; display:flex; justify-content:space-between; gap:12px}
+    .acc-content{display:none; padding:0 16px 16px}
+    .acc-item.open .acc-content{display:block}
+    .footer{padding:34px 0 58px; color:var(--muted)}
+    .references li{margin-bottom:10px; color:var(--muted)}
+    .kbd{font-family:monospace; background:rgba(255,255,255,.1); padding:2px 6px; border-radius:8px; color:var(--ink)}
+    @media(max-width:960px){.hero-grid,.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.links{display:none}.hero{padding-top:50px}.control{grid-template-columns:1fr}.section-head{display:block}.visual{min-height:auto}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="progress" id="progress"></div>
+    <div class="wrap">
+      <nav>
+        <div class="brand"><div class="logo">G</div><span>GeoGNN Lab</span></div>
+        <div class="links">
+          <a href="#concepto">Concepto</a>
+          <a href="#grafo">Grafo</a>
+          <a href="#funciona">Cómo aprende</a>
+          <a href="#geoia">GeoIA</a>
+          <a href="#ejemplos">Aplicaciones</a>
+          <a href="#lab">Laboratorio</a>
+          <a href="#referencias">Referencias</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="pill">🧠 GeoIA + grafos + aprendizaje profundo</span>
+          <h1>Redes Neuronales de Grafos en GeoIA</h1>
+          <p class="lead">Una página didáctica para entender cómo la inteligencia artificial puede aprender de territorios conectados: vías, predios, ríos, estaciones, barrios, redes de servicios, relaciones de vecindad y flujos urbanos.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#concepto">Empezar explicación</a>
+            <a class="btn secondary" href="#lab">Probar mini laboratorio</a>
+          </div>
+        </div>
+        <div class="panel visual" aria-label="Visualización interactiva de grafo geográfico">
+          <div class="map-card">
+            <svg viewBox="0 0 620 360" role="img" aria-label="Grafo territorial interactivo">
+              <line class="edge active" x1="110" y1="90" x2="250" y2="115" />
+              <line class="edge" x1="250" y1="115" x2="380" y2="80" />
+              <line class="edge" x1="250" y1="115" x2="320" y2="225" />
+              <line class="edge active" x1="320" y1="225" x2="475" y2="205" />
+              <line class="edge risk" x1="380" y1="80" x2="475" y2="205" />
+              <line class="edge" x1="110" y1="90" x2="150" y2="250" />
+              <line class="edge" x1="150" y1="250" x2="320" y2="225" />
+              <line class="edge" x1="475" y1="205" x2="535" y2="105" />
+              <g class="node" data-title="Intersección vial" data-text="Nodo que puede representar un semáforo, una estación de conteo o un cruce. Sus atributos pueden ser velocidad promedio, número de vehículos, accidentalidad, hora pico y tipo de vía.">
+                <circle cx="110" cy="90" r="29" fill="#54dbc9"/><text class="node-label" x="110" y="95" text-anchor="middle">A</text>
+              </g>
+              <g class="node" data-title="Barrio o zona" data-text="Nodo territorial con variables socioespaciales: población, densidad, estrato, equipamientos, usos del suelo, oferta de transporte o riesgo.">
+                <circle cx="250" cy="115" r="34" fill="#82aaff"/><text class="node-label" x="250" y="120" text-anchor="middle">B</text>
+              </g>
+              <g class="node" data-title="Río o drenaje" data-text="Nodo ambiental conectado por cercanía, cuenca, dirección de flujo o relación con zonas inundables. Una GNN puede propagar información de amenaza hacia áreas vecinas.">
+                <circle cx="380" cy="80" r="28" fill="#ffd166"/><text class="node-label" x="380" y="85" text-anchor="middle">C</text>
+              </g>
+              <g class="node" data-title="Predio o manzana" data-text="Nodo catastral. Sus atributos pueden ser área, uso, avalúo, frente vial, distancia a equipamientos y relación con predios vecinos.">
+                <circle cx="320" cy="225" r="37" fill="#54dbc9"/><text class="node-label" x="320" y="230" text-anchor="middle">D</text>
+              </g>
+              <g class="node" data-title="Estación o sensor" data-text="Nodo de medición. Puede capturar ruido, calidad del aire, tráfico, temperatura superficial, nivel de agua o datos IoT.">
+                <circle cx="475" cy="205" r="32" fill="#ff7aa2"/><text class="node-label" x="475" y="210" text-anchor="middle">E</text>
+              </g>
+              <g class="node" data-title="Equipamiento" data-text="Nodo de servicio urbano: colegio, hospital, estación de policía, paradero, portal o centro de acopio. Sirve para medir accesibilidad e influencia territorial.">
+                <circle cx="150" cy="250" r="27" fill="#9be564"/><text class="node-label" x="150" y="255" text-anchor="middle">F</text>
+              </g>
+              <g class="node" data-title="Zona de expansión" data-text="Nodo que puede recibir información desde otros nodos para estimar presión urbana, cambios de uso, probabilidad de crecimiento o demanda de servicios.">
+                <circle cx="535" cy="105" r="25" fill="#ffb86b"/><text class="node-label" x="535" y="110" text-anchor="middle">G</text>
+              </g>
+            </svg>
+            <div class="info-box" id="nodeInfo"><strong>Haz clic en un nodo.</strong><br><span class="muted">Verás cómo un elemento del territorio puede convertirse en dato para una red neuronal de grafos.</span></div>
+            <div class="legend"><span><i class="dot"></i>Nodos</span><span><i class="dot b"></i>Relaciones espaciales</span><span><i class="dot c"></i>Flujos</span><span><i class="dot d"></i>Riesgo o presión</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="concepto">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">1. Idea principal</span>
+            <h2>¿Qué es una red neuronal de grafos?</h2>
+          </div>
+          <p>Una GNN permite que la IA no analice cada dato como si estuviera aislado, sino como parte de una red de relaciones.</p>
+        </div>
+        <div class="grid-2">
+          <div class="panel pad">
+            <h3>Explicación sencilla</h3>
+            <p>Una <strong>red neuronal de grafos</strong>, o <strong>GNN</strong>, es un modelo de inteligencia artificial diseñado para aprender con datos que tienen forma de red. En lugar de mirar solo filas y columnas, la GNN observa <strong>elementos</strong> y <strong>conexiones</strong>.</p>
+            <p>En un territorio, casi todo está conectado: una vía conecta barrios, un río conecta zonas de una cuenca, un predio se relaciona con sus vecinos, una estación de transporte influye en la accesibilidad de varias manzanas y un incendio forestal puede afectar zonas cercanas. Esa estructura de relaciones es justamente lo que una GNN puede aprender.</p>
+            <div class="callout">
+              <p><strong>Idea clave:</strong> una GNN aprende combinando la información propia de cada elemento con la información de sus vecinos. Por eso es muy útil cuando la ubicación, la cercanía, la conectividad o el flujo importan.</p>
+            </div>
+          </div>
+          <div class="panel pad">
+            <h3>En GeoIA, ¿por qué importa?</h3>
+            <p>La <strong>GeoIA</strong> combina inteligencia artificial con datos geográficos. Muchos modelos clásicos pueden usar coordenadas, imágenes satelitales o tablas, pero a veces les cuesta representar la relación entre objetos espaciales.</p>
+            <p>Las GNN ayudan porque pueden modelar la estructura espacial como un grafo. Así, una ciudad no se interpreta solo como un mapa estático, sino como un sistema de relaciones: movilidad, accesibilidad, vecindad, dependencia ambiental, presión inmobiliaria, redes de servicios y dinámicas temporales.</p>
+            <div class="chips">
+              <span class="chip">Red vial</span><span class="chip">Predios</span><span class="chip">Cuencas</span><span class="chip">Sensores</span><span class="chip">Barrios</span><span class="chip">Equipamientos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="grafo">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">2. Base conceptual</span>
+            <h2>Antes de la GNN: entender el grafo</h2>
+          </div>
+          <p>Un grafo es una forma de representar relaciones. En GeoIA, esas relaciones pueden ser espaciales, funcionales, temporales o territoriales.</p>
+        </div>
+        <div class="grid-4">
+          <div class="card"><span class="icon">●</span><h3>Nodos</h3><p>Son los elementos del sistema. Pueden ser predios, barrios, intersecciones, estaciones, municipios, segmentos de vía, cuerpos de agua o puntos de muestreo.</p></div>
+          <div class="card"><span class="icon">━</span><h3>Aristas</h3><p>Son las conexiones entre nodos. Pueden indicar vecindad, distancia, flujo vehicular, pertenencia a una cuenca, conectividad vial o relación funcional.</p></div>
+          <div class="card"><span class="icon">▣</span><h3>Atributos</h3><p>Son las variables de cada nodo o arista: área, uso, población, pendiente, NDVI, velocidad, avalúo, precipitación, estrato, riesgo o tiempo de viaje.</p></div>
+          <div class="card"><span class="icon">◎</span><h3>Etiqueta</h3><p>Es lo que se quiere aprender o predecir: congestión alta, zona de riesgo, tipo de cobertura, valor estimado, demanda de transporte o estado de una red.</p></div>
+        </div>
+
+        <div class="panel pad" style="margin-top:18px">
+          <h3>Formas comunes de construir un grafo geográfico</h3>
+          <div class="tabs" role="tablist" aria-label="Tipos de grafos geográficos">
+            <button class="tab active" data-build="vecindad">Vecindad</button>
+            <button class="tab" data-build="distancia">Distancia</button>
+            <button class="tab" data-build="red">Red vial</button>
+            <button class="tab" data-build="flujo">Flujo</button>
+            <button class="tab" data-build="jerarquia">Jerarquía territorial</button>
+          </div>
+          <div class="example-box" id="buildBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="funciona">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">3. Cómo aprende</span>
+            <h2>El mecanismo central: intercambio de mensajes</h2>
+          </div>
+          <p>La mayoría de GNN modernas funcionan con una idea conocida como <em>message passing</em>: cada nodo recibe información de sus vecinos, la combina y actualiza su representación interna.</p>
+        </div>
+        <div class="grid-2">
+          <div class="panel pad">
+            <h3>Proceso didáctico en 4 pasos</h3>
+            <div class="steps">
+              <div class="step"><strong>Representar el territorio como grafo.</strong><br><span class="muted">Se definen nodos, aristas y atributos. Por ejemplo, cada intersección vial puede ser un nodo y cada tramo de vía una arista.</span></div>
+              <div class="step"><strong>Enviar mensajes entre vecinos.</strong><br><span class="muted">Cada nodo observa la información de los nodos conectados. Si un cruce cercano está congestionado, esa información puede influir en la predicción del cruce vecino.</span></div>
+              <div class="step"><strong>Actualizar la representación del nodo.</strong><br><span class="muted">El modelo crea un vector llamado <strong>embedding</strong>, que resume tanto los atributos propios como el contexto espacial del nodo.</span></div>
+              <div class="step"><strong>Predecir o clasificar.</strong><br><span class="muted">Con los embeddings, la GNN puede clasificar nodos, predecir enlaces, estimar valores, detectar anomalías o pronosticar series temporales.</span></div>
+            </div>
+          </div>
+          <div class="panel pad">
+            <h3>Traducción de la fórmula a lenguaje sencillo</h3>
+            <p>Una forma general de entender una capa de GNN es esta:</p>
+            <div class="formula">Nuevo estado del nodo = función(
+  información propia del nodo,
+  información agregada de sus vecinos,
+  peso o importancia de cada relación
+)</div>
+            <p>En palabras simples: el modelo pregunta <strong>“qué sé de este lugar”</strong> y luego pregunta <strong>“qué me dicen los lugares conectados a él”</strong>. Después mezcla esa información para tomar una mejor decisión.</p>
+            <div class="callout warn">
+              <p><strong>No es solo cercanía física.</strong> Dos lugares pueden estar conectados porque son vecinos, porque comparten una vía, porque pertenecen a la misma cuenca, porque tienen intercambio de viajes o porque existe una relación administrativa.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:18px">
+          <div class="card"><span class="tag">GCN</span><h3>Graph Convolutional Network</h3><p>Promedia o combina información de nodos vecinos. Es útil para clasificación de nodos y aprendizaje semisupervisado en grafos.</p></div>
+          <div class="card"><span class="tag">GAT</span><h3>Graph Attention Network</h3><p>Asigna distinta importancia a cada vecino. En un caso urbano, una vía principal podría pesar más que una vía local.</p></div>
+          <div class="card"><span class="tag">ST-GNN</span><h3>GNN espacio-temporal</h3><p>Combina relaciones espaciales con cambios en el tiempo. Es muy usada para tráfico, demanda de transporte, sensores ambientales y predicción de riesgo.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="geoia">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">4. Enfoque GeoIA</span>
+            <h2>¿Cómo se conecta una GNN con datos geográficos?</h2>
+          </div>
+          <p>En GeoIA, el reto no es solamente entrenar un modelo; también es convertir el territorio en una estructura que el modelo pueda entender.</p>
+        </div>
+        <div class="panel pad">
+          <div class="grid-3">
+            <div>
+              <h3>Entrada geográfica</h3>
+              <p>Capas SIG, imágenes satelitales, redes viales, sensores, catastro, uso del suelo, hidrografía, pendientes, población, clima, equipamientos o registros administrativos.</p>
+            </div>
+            <div>
+              <h3>Construcción del grafo</h3>
+              <p>Se decide qué será un nodo y qué será una relación. Esta decisión es técnica y conceptual: debe responder al fenómeno territorial que se quiere analizar.</p>
+            </div>
+            <div>
+              <h3>Modelo y salida</h3>
+              <p>La GNN aprende patrones espaciales y relacionales. La salida puede ser un mapa de riesgo, una predicción de congestión, una clasificación de zonas o una estimación de demanda.</p>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:18px">
+          <table>
+            <thead><tr><th>Elemento geográfico</th><th>Cómo se vuelve grafo</th><th>Atributos posibles</th><th>Predicción posible</th></tr></thead>
+            <tbody>
+              <tr><td>Intersecciones viales</td><td>Nodos conectados por tramos de vía</td><td>Velocidad, conteo vehicular, semáforo, hora, accidentes</td><td>Congestión, tiempo de viaje, prioridad semafórica</td></tr>
+              <tr><td>Predios o manzanas</td><td>Nodos conectados por vecindad, frente vial o cercanía</td><td>Área, uso, avalúo, estrato, distancia a equipamientos</td><td>Valor, cambio de uso, presión inmobiliaria</td></tr>
+              <tr><td>Cuencas y drenajes</td><td>Nodos conectados por dirección de flujo o subcuencas</td><td>Pendiente, cobertura, precipitación, suelo, cercanía a río</td><td>Riesgo de inundación, erosión, contaminación</td></tr>
+              <tr><td>Sensores ambientales</td><td>Nodos conectados por distancia, viento o correlación temporal</td><td>PM2.5, temperatura, humedad, ruido, altitud</td><td>Calidad del aire, islas de calor, anomalías</td></tr>
+              <tr><td>Municipios o barrios</td><td>Nodos conectados por frontera, viajes, comercio o jerarquía</td><td>Población, empleo, equipamientos, indicadores sociales</td><td>Tipologías territoriales, demanda de servicios</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tareas">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">5. Tipos de análisis</span>
+            <h2>¿Qué tareas puede resolver una GNN en GeoIA?</h2>
+          </div>
+          <p>La tarea depende de qué se quiere predecir: un nodo, una relación, una red completa o una evolución temporal.</p>
+        </div>
+        <div class="grid-4">
+          <div class="card"><h3>Clasificación de nodos</h3><p>Asignar una categoría a cada lugar. Ejemplo: clasificar manzanas en baja, media o alta vulnerabilidad urbana.</p></div>
+          <div class="card"><h3>Predicción de enlaces</h3><p>Estimar relaciones probables. Ejemplo: identificar tramos donde podría faltar conectividad vial o rutas con alta interacción.</p></div>
+          <div class="card"><h3>Regresión espacial</h3><p>Predecir un valor continuo. Ejemplo: estimar avalúo, temperatura superficial, demanda de viajes o concentración de contaminantes.</p></div>
+          <div class="card"><h3>Pronóstico espacio-temporal</h3><p>Predecir el comportamiento futuro de una red. Ejemplo: flujo vehicular por intersección en los próximos minutos.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ejemplos">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">6. Aplicaciones</span>
+            <h2>Ejemplos relacionados con GeoIA</h2>
+          </div>
+          <p>Selecciona un caso para ver cómo se plantea el problema, qué sería el grafo y qué podría entregar el modelo.</p>
+        </div>
+        <div class="panel pad">
+          <div class="tabs" role="tablist" aria-label="Aplicaciones GeoIA con GNN">
+            <button class="tab active" data-case="movilidad">Movilidad urbana</button>
+            <button class="tab" data-case="catastro">Catastro y valoración</button>
+            <button class="tab" data-case="riesgo">Riesgo ambiental</button>
+            <button class="tab" data-case="servicios">Redes de servicios</button>
+            <button class="tab" data-case="agro">Agricultura y sensores</button>
+          </div>
+          <div class="example-box" id="caseBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lab">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">7. Mini laboratorio</span>
+            <h2>Simula una predicción territorial</h2>
+          </div>
+          <p>Mueve los controles y observa cómo cambia una predicción sencilla. No es un modelo real entrenado, sino una simulación didáctica para entender la lógica de ponderar variables y relaciones.</p>
+        </div>
+        <div class="grid-2">
+          <div class="panel pad slider-lab">
+            <h3>Escenario: congestión en una intersección</h3>
+            <div class="control"><label for="trafico">Tráfico propio</label><input id="trafico" type="range" min="0" max="100" value="65"><span id="traficoV">65</span></div>
+            <div class="control"><label for="vecinos">Congestión de vecinos</label><input id="vecinos" type="range" min="0" max="100" value="55"><span id="vecinosV">55</span></div>
+            <div class="control"><label for="centralidad">Centralidad vial</label><input id="centralidad" type="range" min="0" max="100" value="70"><span id="centralidadV">70</span></div>
+            <div class="control"><label for="lluvia">Lluvia / evento externo</label><input id="lluvia" type="range" min="0" max="100" value="25"><span id="lluviaV">25</span></div>
+            <div class="bar"><span id="scoreBar"></span></div>
+            <p class="score" id="scoreText">Predicción estimada: 0%</p>
+          </div>
+          <div class="panel pad">
+            <h3>¿Qué representa esta simulación?</h3>
+            <p>En una GNN real, el modelo no usaría una fórmula manual tan simple. Aprendería los pesos a partir de datos históricos. Sin embargo, esta simulación ayuda a entender una idea central: <strong>la predicción de un lugar depende de sus atributos propios y de la información que llega desde sus vecinos</strong>.</p>
+            <p>Por ejemplo, una intersección puede no estar completamente saturada en este momento, pero si las intersecciones conectadas presentan congestión alta, la GNN puede anticipar que el problema se propagará hacia ella.</p>
+            <div class="formula">Predicción didáctica =
+0.35 · tráfico propio +
+0.30 · congestión de vecinos +
+0.20 · centralidad vial +
+0.15 · lluvia/evento</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparacion">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">8. Comparación</span>
+            <h2>¿Cuándo usar GNN y cuándo no?</h2>
+          </div>
+          <p>Las GNN no reemplazan todos los modelos. Son especialmente útiles cuando la relación entre elementos es parte fundamental del fenómeno.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Modelo</th><th>Fortaleza</th><th>Limitación</th><th>Ejemplo GeoIA</th></tr></thead>
+            <tbody>
+              <tr><td>Regresión / Random Forest</td><td>Muy útiles con tablas de atributos bien estructuradas.</td><td>No representan de forma natural una red de relaciones.</td><td>Estimar precio de vivienda usando área, uso, estrato y distancia a equipamientos.</td></tr>
+              <tr><td>CNN</td><td>Excelentes para imágenes y patrones en grillas.</td><td>Funcionan mejor cuando el dato tiene estructura regular tipo píxel.</td><td>Clasificación de coberturas con imágenes satelitales.</td></tr>
+              <tr><td>RNN / LSTM</td><td>Buenas para series temporales.</td><td>No modelan por sí solas la estructura espacial de una red.</td><td>Pronóstico de caudal en una estación individual.</td></tr>
+              <tr><td>GNN</td><td>Aprenden de conexiones, vecindad, flujos y dependencias espaciales.</td><td>Requieren diseñar bien el grafo y pueden ser difíciles de interpretar.</td><td>Predicción de congestión en una red vial o riesgo en una red hidrográfica.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="flujo">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">9. Flujo de trabajo</span>
+            <h2>Pasos para un proyecto GeoIA con GNN</h2>
+          </div>
+          <p>Este flujo sirve como guía conceptual para diseñar un proyecto aplicado, desde el problema territorial hasta el resultado cartográfico.</p>
+        </div>
+        <div class="panel pad">
+          <div class="steps">
+            <div class="step"><strong>Definir el problema territorial.</strong><br><span class="muted">Ejemplo: predecir congestión, clasificar riesgo, identificar zonas con presión urbana o estimar demanda de servicios.</span></div>
+            <div class="step"><strong>Seleccionar las unidades de análisis.</strong><br><span class="muted">Pueden ser nodos viales, predios, manzanas, barrios, estaciones, municipios, segmentos de red o puntos de monitoreo.</span></div>
+            <div class="step"><strong>Definir las relaciones.</strong><br><span class="muted">Aquí se decide si la conexión se basa en vecindad, distancia, red vial, flujo, pertenencia administrativa, cuenca o correlación temporal.</span></div>
+            <div class="step"><strong>Construir atributos y etiquetas.</strong><br><span class="muted">Se integran variables SIG, sensores, imágenes, registros administrativos y datos temporales. Si hay aprendizaje supervisado, se necesitan etiquetas confiables.</span></div>
+            <div class="step"><strong>Entrenar, validar e interpretar.</strong><br><span class="muted">El modelo se prueba con datos separados, se evalúa su desempeño y se revisa si los resultados tienen sentido territorial.</span></div>
+            <div class="step"><strong>Comunicar en mapas y tableros.</strong><br><span class="muted">El resultado debe convertirse en productos comprensibles: mapas de probabilidad, alertas, rankings, escenarios o recomendaciones de gestión.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="limitaciones">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">10. Criterio técnico</span>
+            <h2>Limitaciones, cuidados y buenas prácticas</h2>
+          </div>
+          <p>Una GNN puede ser poderosa, pero su calidad depende de los datos, del diseño del grafo y de la interpretación territorial.</p>
+        </div>
+        <div class="accordion">
+          <div class="acc-item open"><button class="acc-btn">El grafo no es neutral <span>+</span></button><div class="acc-content"><p>La manera de conectar los nodos cambia lo que el modelo aprende. Si se usa solo distancia euclidiana, se pueden ignorar barreras reales como ríos, autopistas, pendientes o falta de conectividad vial. Por eso, la construcción del grafo debe tener sentido geográfico.</p></div></div>
+          <div class="acc-item"><button class="acc-btn">Los datos espaciales pueden tener sesgos <span>+</span></button><div class="acc-content"><p>Si algunas zonas tienen más sensores, mejor información catastral o mayor actualización que otras, el modelo puede aprender mejor en unas áreas y fallar en otras. En GeoIA es importante revisar cobertura, calidad, escala, temporalidad y representatividad.</p></div></div>
+          <div class="acc-item"><button class="acc-btn">La escala importa <span>+</span></button><div class="acc-content"><p>No es lo mismo trabajar con predios, manzanas, barrios o municipios. Cambiar la escala puede cambiar los patrones encontrados. Este problema se relaciona con el efecto de unidad espacial modificable, conocido como MAUP.</p></div></div>
+          <div class="acc-item"><button class="acc-btn">La explicación del modelo es clave <span>+</span></button><div class="acc-content"><p>En aplicaciones públicas, no basta con entregar una predicción. Se necesita explicar qué variables influyeron, dónde hay incertidumbre y cuáles decisiones no deberían automatizarse sin revisión humana.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">11. Repaso interactivo</span>
+            <h2>Comprueba la idea central</h2>
+          </div>
+          <p>Responde la pregunta para reforzar el concepto.</p>
+        </div>
+        <div class="panel pad quiz">
+          <h3>¿Qué diferencia principalmente a una GNN frente a un modelo que solo usa una tabla?</h3>
+          <div class="option" data-correct="false">Que siempre usa imágenes satelitales como entrada principal.</div>
+          <div class="option" data-correct="true">Que aprende usando atributos de los elementos y también las relaciones entre ellos.</div>
+          <div class="option" data-correct="false">Que solo sirve para redes sociales y no para datos geográficos.</div>
+          <p id="quizMsg" class="muted"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="referencias">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag">12. Fuentes base</span>
+            <h2>Referencias para ampliar</h2>
+          </div>
+          <p>Estas fuentes sirven como base conceptual para profundizar en GeoAI, GNN, GCN, GAT, GraphSAGE y modelos espacio-temporales.</p>
+        </div>
+        <div class="panel pad">
+          <ul class="references">
+            <li>VoPham, T., Hart, J. E., Laden, F., & Chiang, Y. Y. (2018). <em>Emerging trends in geospatial artificial intelligence (GeoAI)</em>. International Journal of Environmental Research and Public Health. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5905121/" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>Zhou, J., Cui, G., Hu, S., Zhang, Z., Yang, C., Liu, Z., Wang, L., Li, C., & Sun, M. (2020). <em>Graph neural networks: A review of methods and applications</em>. AI Open. <a href="https://www.sciencedirect.com/science/article/pii/S2666651021000012" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>Kipf, T. N., & Welling, M. (2017). <em>Semi-Supervised Classification with Graph Convolutional Networks</em>. ICLR. <a href="https://arxiv.org/abs/1609.02907" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>Veličković, P., Cucurull, G., Casanova, A., Romero, A., Liò, P., & Bengio, Y. (2018). <em>Graph Attention Networks</em>. ICLR. <a href="https://arxiv.org/abs/1710.10903" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>Hamilton, W. L., Ying, R., & Leskovec, J. (2017). <em>Inductive Representation Learning on Large Graphs</em>. NeurIPS. <a href="https://arxiv.org/abs/1706.02216" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>Yu, B., Yin, H., & Zhu, Z. (2018). <em>Spatio-Temporal Graph Convolutional Networks: A Deep Learning Framework for Traffic Forecasting</em>. IJCAI. <a href="https://www.ijcai.org/proceedings/2018/0505.pdf" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>Jiang, W., & Luo, J. (2022). <em>Graph neural network for traffic forecasting: A survey</em>. Expert Systems with Applications. <a href="https://arxiv.org/abs/2101.11174" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>De Sabbata, S., & Liu, P. (2023). <em>A graph neural network framework for spatial geodemographic classification</em>. International Journal of Geographical Information Science. <a href="https://www.tandfonline.com/doi/full/10.1080/13658816.2023.2254382" target="_blank" rel="noopener">Ver fuente</a>.</li>
+            <li>PyTorch Geometric Team. <em>PyTorch Geometric Documentation</em>. <a href="https://pytorch-geometric.readthedocs.io/" target="_blank" rel="noopener">Ver documentación</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p><strong>GeoGNN Lab</strong> · Página educativa sobre Redes Neuronales de Grafos aplicadas a GeoIA. Archivo listo para publicarse en GitHub Pages como <span class="kbd">index.html</span>.</p>
+    </div>
+  </footer>
+
+  <script>
+    const nodeInfo = document.getElementById('nodeInfo');
+    document.querySelectorAll('.node').forEach(node => {
+      node.addEventListener('click', () => {
+        nodeInfo.innerHTML = `<strong>${node.dataset.title}</strong><br><span class="muted">${node.dataset.text}</span>`;
+      });
+    });
+
+    const buildData = {
+      vecindad: {
+        title: 'Grafo por vecindad o contigüidad',
+        text: 'Se conectan unidades espaciales que comparten borde, esquina o cercanía inmediata. Es útil para predios, manzanas, barrios, municipios o coberturas del suelo.',
+        example: 'Ejemplo: dos predios se conectan si comparten lindero. La GNN puede aprender si el uso o valor de un predio está influido por el contexto de sus vecinos.'
+      },
+      distancia: {
+        title: 'Grafo por distancia',
+        text: 'Se conectan elementos que están dentro de un radio o entre los k vecinos más cercanos. Sirve cuando la influencia disminuye con la distancia.',
+        example: 'Ejemplo: estaciones de calidad del aire se conectan si están a menos de 2 km. El modelo puede estimar contaminación en zonas sin sensor cercano.'
+      },
+      red: {
+        title: 'Grafo de red vial o infraestructura',
+        text: 'Se conectan nodos siguiendo una red real: vías, tuberías, ríos, redes eléctricas o rutas de transporte. La distancia importante puede ser distancia por red, no línea recta.',
+        example: 'Ejemplo: un semáforo se conecta con los cruces anteriores y posteriores. La GNN puede anticipar congestión que se propaga por un corredor vial.'
+      },
+      flujo: {
+        title: 'Grafo por flujo o interacción',
+        text: 'Las conexiones representan viajes, comercio, movilidad, llamadas, transferencia de agua, migración, carga o intercambio de servicios.',
+        example: 'Ejemplo: barrios conectados por viajes diarios. La GNN puede aprender patrones de demanda de transporte o centralidad funcional.'
+      },
+      jerarquia: {
+        title: 'Grafo jerárquico territorial',
+        text: 'Representa relaciones de pertenencia: predio–manzana–barrio–localidad–municipio, o drenaje–microcuenca–subcuenca–cuenca.',
+        example: 'Ejemplo: un predio pertenece a una manzana y esa manzana a un barrio. El modelo puede combinar información local con contexto territorial mayor.'
+      }
+    };
+    const buildBox = document.getElementById('buildBox');
+    function renderBuild(key){
+      const item = buildData[key];
+      buildBox.innerHTML = `<h3>${item.title}</h3><p>${item.text}</p><div class="callout"><p><strong>Aplicación:</strong> ${item.example}</p></div>`;
+      document.querySelectorAll('[data-build]').forEach(b => b.classList.toggle('active', b.dataset.build === key));
+    }
+    document.querySelectorAll('[data-build]').forEach(btn => btn.addEventListener('click', () => renderBuild(btn.dataset.build)));
+    renderBuild('vecindad');
+
+    const caseData = {
+      movilidad: {
+        icon:'🚦', title:'Movilidad urbana inteligente',
+        problem:'Predecir congestión o ajustar prioridades semafóricas en una red de intersecciones.',
+        graph:'Nodos: cruces, cámaras o sensores. Aristas: tramos de vía, sentido de circulación o correlación entre flujos.',
+        output:'Mapa de congestión esperada, alerta por corredor crítico, recomendación de tiempos semafóricos o priorización de transporte público.'
+      },
+      catastro: {
+        icon:'🏘️', title:'Catastro, valoración y dinámica urbana',
+        problem:'Analizar cómo el valor, el uso o la transformación de un predio se relaciona con su entorno.',
+        graph:'Nodos: predios, manzanas o sectores catastrales. Aristas: vecindad, distancia a equipamientos, frente vial o pertenencia territorial.',
+        output:'Estimación de valor, clasificación de presión inmobiliaria, detección de zonas con cambios anómalos o apoyo a análisis de valorización.'
+      },
+      riesgo: {
+        icon:'🌧️', title:'Riesgo ambiental y cambio climático',
+        problem:'Identificar zonas vulnerables a inundación, erosión, incendios o deslizamientos considerando relaciones espaciales.',
+        graph:'Nodos: laderas, microcuencas, estaciones, polígonos o celdas. Aristas: flujo hidrológico, pendiente, cercanía o continuidad ambiental.',
+        output:'Probabilidad de amenaza, propagación de riesgo, priorización de intervención o monitoreo temprano.'
+      },
+      servicios: {
+        icon:'🧩', title:'Redes de servicios públicos y equipamientos',
+        problem:'Evaluar cobertura, accesibilidad y puntos críticos en redes de agua, energía, salud, educación o seguridad.',
+        graph:'Nodos: hogares, manzanas, equipamientos, tuberías, estaciones o transformadores. Aristas: conexión de red, distancia o área de influencia.',
+        output:'Zonas con baja accesibilidad, nodos críticos, rutas óptimas de atención o priorización de inversión pública.'
+      },
+      agro: {
+        icon:'🌱', title:'Agricultura, sensores e imágenes satelitales',
+        problem:'Monitorear cultivos conectando lotes, sensores, clima e índices espectrales como NDVI o NDRE.',
+        graph:'Nodos: lotes, suertes, estaciones meteorológicas o puntos de muestreo. Aristas: cercanía, riego compartido, suelo similar o conectividad hídrica.',
+        output:'Predicción de estrés vegetal, recomendación de muestreo, alerta fitosanitaria o segmentación de productividad.'
+      }
+    };
+    const caseBox = document.getElementById('caseBox');
+    function renderCase(key){
+      const item = caseData[key];
+      caseBox.innerHTML = `<div class="scenario-title"><span class="icon">${item.icon}</span><h3>${item.title}</h3></div>
+      <div class="grid-3">
+        <div><h4>Problema</h4><p>${item.problem}</p></div>
+        <div><h4>Grafo</h4><p>${item.graph}</p></div>
+        <div><h4>Salida GeoIA</h4><p>${item.output}</p></div>
+      </div>`;
+      document.querySelectorAll('[data-case]').forEach(b => b.classList.toggle('active', b.dataset.case === key));
+    }
+    document.querySelectorAll('[data-case]').forEach(btn => btn.addEventListener('click', () => renderCase(btn.dataset.case)));
+    renderCase('movilidad');
+
+    const sliders = ['trafico','vecinos','centralidad','lluvia'];
+    function updateScore(){
+      const vals = Object.fromEntries(sliders.map(id => [id, Number(document.getElementById(id).value)]));
+      sliders.forEach(id => document.getElementById(id+'V').textContent = vals[id]);
+      const score = Math.round(vals.trafico*0.35 + vals.vecinos*0.30 + vals.centralidad*0.20 + vals.lluvia*0.15);
+      document.getElementById('scoreBar').style.width = score + '%';
+      let label = score < 35 ? 'baja' : score < 65 ? 'media' : 'alta';
+      document.getElementById('scoreText').textContent = `Predicción estimada: ${score}% · congestión ${label}`;
+    }
+    sliders.forEach(id => document.getElementById(id).addEventListener('input', updateScore));
+    updateScore();
+
+    document.querySelectorAll('.option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.option').forEach(o => o.classList.remove('correct','wrong'));
+        const ok = opt.dataset.correct === 'true';
+        opt.classList.add(ok ? 'correct' : 'wrong');
+        document.getElementById('quizMsg').textContent = ok ? 'Correcto: la clave de una GNN es aprender de atributos y relaciones.' : 'No exactamente. Recuerda que la diferencia central está en usar la estructura de conexiones del grafo.';
+      });
+    });
+
+    document.querySelectorAll('.acc-btn').forEach(btn => {
+      btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
+    });
+
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const max = document.body.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+      progress.style.width = pct + '%';
+    });
+  </script>
+</body>
+</html>
